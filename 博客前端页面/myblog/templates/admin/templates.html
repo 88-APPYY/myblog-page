@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模板管理</title>
+    <link href="../../static/images/me.jpg" rel="icon" type="image/x-ico">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/semantic-ui/2.2.4/semantic.min.css">
+    <link rel="stylesheet" href="../../static/css/me.css">
+    <style>
+        .ui.table thead th {
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 1;
+        }
+        .template-content {
+            max-height: 100px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+        .variable-tag {
+            background: #e0f7fa;
+            color: #00796b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+        .system-template {
+            background: #fff3e0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="ui inverted gird-header">
+        <div class="ui container">
+            <div class="ui inverted secondary stackable menu">
+                <h2 class="ui olive header item" style="font-family: STSong">管理后台</h2>
+                <a href="blogs.html" class="m-item item m-mobile-hide"><i class="home icon"></i>文章管理</a>
+                <a href="types.html" class="m-item item m-mobile-hide"><i class="clone outline icon"></i>分类管理</a>
+                <a href="friendlinks.html" class="m-item item m-mobile-hide"><i class="pencil alternate icon"></i>友链管理</a>
+                <a href="pictures.html" class="m-item item m-mobile-hide"><i class="image icon"></i>相册管理</a>
+                <a href="data.html" class="m-item item m-mobile-hide"><i class="database icon"></i>数据管理</a>
+                <div class="ui dropdown m-item item m-mobile-hide active">
+                    <span class="text"><i class="file alternate icon"></i>模板管理</span>
+                    <i class="dropdown icon"></i>
+                    <div class="menu">
+                        <a class="item" href="templates.html?type=article">文章模板</a>
+                        <a class="item" href="templates.html?type=comment">评论模板</a>
+                        <a class="item" href="templates.html?type=page">页面模板</a>
+                    </div>
+                </div>
+                <div class="right m-item m-mobile-hide menu">
+                    <div class="ui dropdown item">
+                        <div class="text">
+                            <img class="ui avatar image" src="../../static/images/me.jpg">
+                            <span>oneStar</span>
+                        </div>
+                        <i class="dropdown icon"></i>
+                        <div class="menu">
+                            <a href="#" class="item">注销</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <a href="#" class="ui menu toggle black icon button m-right-top m-mobile-show">
+            <i class="sidebar icon"></i>
+        </a>
+    </nav>
+
+    <br><br><br>
+
+    <!-- 中间内容 -->
+    <div class="m-padded-tb-massivex">
+        <div class="ui container">
+            <!-- 面包屑导航 -->
+            <div class="ui breadcrumb">
+                <a class="section" href="index.html">首页</a>
+                <i class="right angle icon divider"></i>
+                <div class="active section">模板管理</div>
+            </div>
+
+            <!-- 标签页 -->
+            <div class="ui top attached tabular menu m-margin-top">
+                <a class="item template-tab" data-type="article">文章模板</a>
+                <a class="item template-tab" data-type="comment">评论模板</a>
+                <a class="item template-tab" data-type="page">页面模板</a>
+            </div>
+
+            <!-- 模板列表内容 -->
+            <div class="ui bottom attached segment">
+                <!-- 新增模板按钮 -->
+                <div class="ui right aligned m-margin-bottom">
+                    <button class="ui primary button" onclick="openCreateModal()">
+                        <i class="plus icon"></i>新增模板
+                    </button>
+                </div>
+
+                <!-- 模板列表 -->
+                <table class="ui celled table">
+                    <thead>
+                        <tr>
+                            <th>模板名称</th>
+                            <th>类型</th>
+                            <th>创建时间</th>
+                            <th>更新时间</th>
+                            <th>变量</th>
+                            <th>内容预览</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="template-list">
+                        <!-- 模板列表将通过JavaScript动态生成 -->
+                    </tbody>
+                </table>
+
+                <!-- 无数据提示 -->
+                <div class="ui center aligned basic segment" id="no-data" style="display: none;">
+                    <i class="file alternate outline icon massive"></i>
+                    <h3>暂无模板数据</h3>
+                    <p>点击右上角"新增模板"按钮创建第一个模板吧</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑模板模态框 -->
+    <div class="ui small modal" id="template-modal">
+        <div class="header">
+            <span id="modal-title">新增模板</span>
+        </div>
+        <div class="content">
+            <form class="ui form">
+                <input type="hidden" id="template-id">
+                <div class="field required">
+                    <label>模板名称</label>
+                    <input type="text" id="template-name" placeholder="请输入模板名称">
+                    <div class="ui pointing red basic label" id="name-error" style="display: none;"></div>
+                </div>
+                <div class="field required">
+                    <label>模板类型</label>
+                    <div class="ui selection dropdown">
+                        <input type="hidden" id="template-type">
+                        <i class="dropdown icon"></i>
+                        <div class="default text">请选择模板类型</div>
+                        <div class="menu">
+                            <div class="item" data-value="article">文章模板</div>
+                            <div class="item" data-value="comment">评论模板</div>
+                            <div class="item" data-value="page">页面模板</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>模板内容</label>
+                    <div class="ui segment">
+                        <div class="ui tiny buttons">
+                            <button type="button" class="ui basic button" onclick="insertVariable('title')">{{title}}</button>
+                            <button type="button" class="ui basic button" onclick="insertVariable('author')">{{author}}</button>
+                            <button type="button" class="ui basic button" onclick="insertVariable('date')">{{date}}</button>
+                            <div class="or"></div>
+                            <button type="button" class="ui basic button" onclick="openVariableManager()">
+                                <i class="plus icon"></i>变量管理
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="template-content" rows="10" placeholder="请输入模板内容，可以插入变量"></textarea>
+                    <div class="ui pointing red basic label" id="content-error" style="display: none;"></div>
+                </div>
+                <div class="field">
+                    <label>变量列表</label>
+                    <div class="ui divided items" id="variable-list">
+                        <!-- 变量列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeModal()">取消</button>
+            <button class="ui positive button" id="save-template-btn" onclick="saveTemplate()">保存</button>
+        </div>
+    </div>
+
+    <!-- 变量管理模态框 -->
+    <div class="ui small modal" id="variable-modal">
+        <div class="header">变量管理</div>
+        <div class="content">
+            <div class="ui form">
+                <div class="field required">
+                    <label>变量名称</label>
+                    <input type="text" id="variable-key" placeholder="请输入变量名称（如：title）">
+                </div>
+                <div class="field required">
+                    <label>变量描述</label>
+                    <input type="text" id="variable-desc" placeholder="请输入变量描述（如：文章标题）">
+                </div>
+            </div>
+            <div class="ui divider"></div>
+            <div class="ui list" id="existing-variables">
+                <!-- 现有变量将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeVariableModal()">取消</button>
+            <button class="ui positive button" onclick="addVariable()">添加变量</button>
+        </div>
+    </div>
+
+    <!-- 预览模板模态框 -->
+    <div class="ui large modal" id="preview-modal">
+        <div class="header">模板预览</div>
+        <div class="content">
+            <div class="ui two column grid">
+                <div class="column">
+                    <h4>模板内容</h4>
+                    <div class="ui segment">
+                        <pre id="preview-content"></pre>
+                    </div>
+                </div>
+                <div class="column">
+                    <h4>变量列表</h4>
+                    <div class="ui list" id="preview-variables">
+                        <!-- 变量列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui positive button" onclick="closePreviewModal()">关闭</button>
+        </div>
+    </div>
+
+    <!-- 底部栏 -->
+    <footer class="ui inverted vertical segment m-padded-tb-massive m-opacity">
+        <div class="ui center aligned container">
+            <div class="ui inverted divided stackable grid">
+                <div class="four wide column">
+                    <div style="font-size: large;font-weight: bold" class="ui inverted m-text-thin m-text-spaced m-margin-top-max">联系我</div>
+                    <div class="ui inverted link list">
+                        <div href="#" class="m-text-thin">Email：onestarlr@hotmail.com</div>
+                        <div href="#" class="m-text-thin">QQ：316392836</div>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div class="ui inverted link list">
+                        <div class="item">
+                            <div style="font-size: large;font-weight: bold" class="ui inverted m-text-thin m-text-spaced">关注公众号</div>
+                            <img src="../../static/images/oneStar.jpg" class="ui m-margin-top rounded image" alt="" style="width: 110px">
+                        </div>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div class="ui inverted link list">
+                        <div class="item">
+                            <div style="font-size: large;font-weight: bold" class="ui inverted m-text-thin m-text-spaced">问题交流（QQ群）</div>
+                            <img src="../../static/images/QQ-question.jpg" class="ui m-margin-top rounded image" alt="" style="width: 110px">
+                        </div>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div style="font-size: large;font-weight: bold" class="ui inverted m-text-thin m-text-spaced m-margin-top">客栈信息</div>
+                    <div id="blog-message">
+                        <div class="ui inverted link list" style="align-content: center;margin-top: 10px">
+                            <div class="m-text-thin" style="text-align: left;margin-left: 75px;">
+                                文章总数： <h2 class="ui orange header m-inline-block m-margin-top-null" style="font-size:medium;"> 14 </h2> 篇
+                            </div>
+                            <div class="m-text-thin" style="text-align: left;margin-left: 75px">
+                                访问总数： <h2 class="ui orange header m-inline-block m-margin-top-null" style="font-size:medium;"> 14 </h2> 次
+                            </div>
+                            <div class="m-text-thin" style="text-align: left;margin-left: 75px">
+                                评论总数： <h2 class="ui orange header m-inline-block m-margin-top-null" style="font-size:medium;"> 14 </h2> 条
+                            </div>
+                            <div class="m-text-thin" style="text-align: left;margin-left: 75px">
+                                留言总数： <h2 class="ui orange header m-inline-block m-margin-top-null" style="font-size:medium;"> 14 </h2> 条
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="ui inverted section divider"></div>
+            <div style="color: #F08047;margin-top: -18px" class="ui inverted m-text-thin m-text-spaced">我的客栈已营业：<span id="htmer_time" class="item m-text-thin"></span> (*๓´╰╯`๓)</div>
+            <a rel="nofollow" href="http://www.beian.miit.gov.cn" target="_blank">赣ICP备20004408号-1</a>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.2/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/semantic.min.js"></script>
+    <script>
+        // 初始化数据
+        function initData() {
+            // 检查localStorage中是否有模板数据
+            if (!localStorage.getItem('templateList')) {
+                // 初始化默认模板
+                const defaultTemplates = [
+                    {
+                        id: 'template_article_default',
+                        name: '默认文章模板',
+                        type: 'article',
+                        createTime: new Date().toISOString(),
+                        updateTime: new Date().toISOString(),
+                        content: '{{title}}\n\n作者：{{author}}\n发布日期：{{date}}\n\n{{content}}\n\n---\n{{signature}}',
+                        variables: [
+                            { key: 'title', desc: '文章标题' },
+                            { key: 'author', desc: '文章作者' },
+                            { key: 'date', desc: '发布日期' },
+                            { key: 'content', desc: '文章内容' },
+                            { key: 'signature', desc: '作者签名' }
+                        ],
+                        isDefault: true
+                    },
+                    {
+                        id: 'template_comment_default',
+                        name: '默认评论模板',
+                        type: 'comment',
+                        createTime: new Date().toISOString(),
+                        updateTime: new Date().toISOString(),
+                        content: '{{username}} 评论于 {{date}}\n\n{{comment}}',
+                        variables: [
+                            { key: 'username', desc: '评论用户名' },
+                            { key: 'date', desc: '评论日期' },
+                            { key: 'comment', desc: '评论内容' }
+                        ],
+                        isDefault: true
+                    },
+                    {
+                        id: 'template_page_default',
+                        name: '默认页面模板',
+                        type: 'page',
+                        createTime: new Date().toISOString(),
+                        updateTime: new Date().toISOString(),
+                        content: '{{title}}\n\n{{content}}\n\n更新日期：{{date}}',
+                        variables: [
+                            { key: 'title', desc: '页面标题' },
+                            { key: 'content', desc: '页面内容' },
+                            { key: 'date', desc: '更新日期' }
+                        ],
+                        isDefault: true
+                    }
+                ];
+                localStorage.setItem('templateList', JSON.stringify(defaultTemplates));
+            }
+
+            // 检查localStorage中是否有关联关系数据
+            if (!localStorage.getItem('templateRelations')) {
+                localStorage.setItem('templateRelations', JSON.stringify([]));
+            }
+
+            // 检查localStorage中是否有回收站数据
+            if (!localStorage.getItem('templateRecycle')) {
+                localStorage.setItem('templateRecycle', JSON.stringify([]));
+            }
+        }
+
+        // 获取URL参数
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        // 当前选中的模板类型
+        let currentType = getUrlParameter('type') || 'article';
+
+        // 加载模板列表
+        function loadTemplateList(type) {
+            currentType = type;
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            const filteredTemplates = templateList.filter(template => template.type === type);
+            const templateListElement = document.getElementById('template-list');
+            const noDataElement = document.getElementById('no-data');
+
+            if (filteredTemplates.length === 0) {
+                templateListElement.innerHTML = '';
+                noDataElement.style.display = 'block';
+                return;
+            }
+
+            noDataElement.style.display = 'none';
+            templateListElement.innerHTML = filteredTemplates.map(template => `
+                <tr class="${template.isDefault ? 'system-template' : ''}">
+                    <td>
+                        ${template.name}
+                        ${template.isDefault ? '<span class="ui tiny green label">系统默认</span>' : ''}
+                    </td>
+                    <td>
+                        <span class="ui tiny blue label">${template.type === 'article' ? '文章' : template.type === 'comment' ? '评论' : '页面'}</span>
+                    </td>
+                    <td>${new Date(template.createTime).toLocaleString()}</td>
+                    <td>${new Date(template.updateTime).toLocaleString()}</td>
+                    <td>
+                        ${template.variables.map(v => `<span class="variable-tag">{{${v.key}}}</span>`).join('')}
+                    </td>
+                    <td>
+                        <div class="template-content">${template.content}</div>
+                    </td>
+                    <td>
+                        <button class="ui tiny blue button" onclick="previewTemplate('${template.id}')">
+                            <i class="eye icon"></i>预览
+                        </button>
+                        <button class="ui tiny green button" onclick="editTemplate('${template.id}')">
+                            <i class="edit icon"></i>编辑
+                        </button>
+                        ${!template.isDefault ? `
+                            <button class="ui tiny red button" onclick="deleteTemplate('${template.id}')">
+                                <i class="trash icon"></i>删除
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+
+            // 更新标签页激活状态
+            $('.template-tab').removeClass('active');
+            $(`.template-tab[data-type="${type}"]`).addClass('active');
+
+            // 更新下拉菜单激活状态
+            $('.ui.dropdown .menu .item').removeClass('active');
+            $(`.ui.dropdown .menu .item[href="templates.html?type=${type}"]`).addClass('active');
+        }
+
+        // 打开新增模板模态框
+        function openCreateModal() {
+            document.getElementById('modal-title').textContent = '新增模板';
+            document.getElementById('template-id').value = '';
+            document.getElementById('template-name').value = '';
+            document.getElementById('template-type').value = currentType;
+            document.getElementById('template-content').value = '';
+            document.getElementById('variable-list').innerHTML = '';
+            document.getElementById('name-error').style.display = 'none';
+            document.getElementById('content-error').style.display = 'none';
+
+            // 设置默认模板类型
+            $('.ui.selection.dropdown').dropdown('set selected', currentType);
+
+            // 打开模态框
+            $('#template-modal').modal('show');
+        }
+
+        // 编辑模板
+        function editTemplate(id) {
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            const template = templateList.find(t => t.id === id);
+            if (!template) return;
+
+            document.getElementById('modal-title').textContent = '编辑模板';
+            document.getElementById('template-id').value = template.id;
+            document.getElementById('template-name').value = template.name;
+            document.getElementById('template-type').value = template.type;
+            document.getElementById('template-content').value = template.content;
+            document.getElementById('name-error').style.display = 'none';
+            document.getElementById('content-error').style.display = 'none';
+
+            // 设置模板类型
+            $('.ui.selection.dropdown').dropdown('set selected', template.type);
+
+            // 加载变量列表
+            loadVariableList(template.variables);
+
+            // 打开模态框
+            $('#template-modal').modal('show');
+        }
+
+        // 加载变量列表
+        function loadVariableList(variables) {
+            const variableListElement = document.getElementById('variable-list');
+            variableListElement.innerHTML = variables.map((v, index) => `
+                <div class="item">
+                    <div class="content">
+                        <div class="header">{{${v.key}}}</div>
+                        <div class="description">${v.desc}</div>
+                    </div>
+                    ${!document.getElementById('template-id') ? `
+                        <button class="ui tiny red icon button" onclick="removeVariable(${index})">
+                            <i class="trash icon"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // 插入变量到内容中
+        function insertVariable(key) {
+            const textarea = document.getElementById('template-content');
+            const startPos = textarea.selectionStart;
+            const endPos = textarea.selectionEnd;
+            const value = textarea.value;
+            const variable = `{{${key}}}`;
+
+            textarea.value = value.substring(0, startPos) + variable + value.substring(endPos);
+            textarea.focus();
+            textarea.setSelectionRange(startPos + variable.length, startPos + variable.length);
+        }
+
+        // 打开变量管理模态框
+        function openVariableManager() {
+            document.getElementById('variable-key').value = '';
+            document.getElementById('variable-desc').value = '';
+            loadExistingVariables();
+            $('#variable-modal').modal('show');
+        }
+
+        // 加载现有变量
+        function loadExistingVariables() {
+            const variables = JSON.parse(document.getElementById('variable-list').dataset.variables || '[]');
+            const existingVariablesElement = document.getElementById('existing-variables');
+            existingVariablesElement.innerHTML = variables.map(v => `
+                <div class="item">
+                    <div class="content">
+                        <div class="header">{{${v.key}}}</div>
+                        <div class="description">${v.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 添加变量
+        function addVariable() {
+            const key = document.getElementById('variable-key').value.trim();
+            const desc = document.getElementById('variable-desc').value.trim();
+
+            if (!key || !desc) {
+                alert('请填写变量名称和描述');
+                return;
+            }
+
+            // 检查变量是否已存在
+            const variables = JSON.parse(document.getElementById('variable-list').dataset.variables || '[]');
+            if (variables.some(v => v.key === key)) {
+                alert('变量已存在');
+                return;
+            }
+
+            // 添加新变量
+            variables.push({ key, desc });
+            document.getElementById('variable-list').dataset.variables = JSON.stringify(variables);
+            loadVariableList(variables);
+            loadExistingVariables();
+
+            // 清空输入框
+            document.getElementById('variable-key').value = '';
+            document.getElementById('variable-desc').value = '';
+        }
+
+        // 移除变量
+        function removeVariable(index) {
+            const variables = JSON.parse(document.getElementById('variable-list').dataset.variables || '[]');
+            variables.splice(index, 1);
+            document.getElementById('variable-list').dataset.variables = JSON.stringify(variables);
+            loadVariableList(variables);
+            loadExistingVariables();
+        }
+
+        // 保存模板
+        function saveTemplate() {
+            const id = document.getElementById('template-id').value;
+            const name = document.getElementById('template-name').value.trim();
+            const type = document.getElementById('template-type').value;
+            const content = document.getElementById('template-content').value.trim();
+            const variables = JSON.parse(document.getElementById('variable-list').dataset.variables || '[]');
+
+            // 验证表单
+            if (!name) {
+                document.getElementById('name-error').textContent = '请输入模板名称';
+                document.getElementById('name-error').style.display = 'block';
+                return;
+            }
+
+            if (name.length < 2 || name.length > 20) {
+                document.getElementById('name-error').textContent = '模板名称长度必须在2-20字之间';
+                document.getElementById('name-error').style.display = 'block';
+                return;
+            }
+
+            if (!/^[a-zA-Z0-9\u4e00-\u9fa5\s]+$/.test(name)) {
+                document.getElementById('name-error').textContent = '模板名称不能包含特殊字符';
+                document.getElementById('name-error').style.display = 'block';
+                return;
+            }
+
+            if (!content) {
+                document.getElementById('content-error').textContent = '请输入模板内容';
+                document.getElementById('content-error').style.display = 'block';
+                return;
+            }
+
+            // 检查内容中是否有未定义的变量
+            const contentVariables = content.match(/{{(\w+)}}/g) || [];
+            const undefinedVariables = [];
+
+            contentVariables.forEach(v => {
+                const key = v.replace(/{{|}}/g, '');
+                if (!variables.some(v => v.key === key)) {
+                    undefinedVariables.push(key);
+                }
+            });
+
+            if (undefinedVariables.length > 0) {
+                document.getElementById('content-error').textContent = `存在未定义的变量：${undefinedVariables.join(', ')}，请补充定义`;
+                document.getElementById('content-error').style.display = 'block';
+                return;
+            }
+
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+
+            if (id) {
+                // 编辑现有模板
+                const templateIndex = templateList.findIndex(t => t.id === id);
+                if (templateIndex !== -1) {
+                    templateList[templateIndex] = {
+                        ...templateList[templateIndex],
+                        name,
+                        type,
+                        content,
+                        variables,
+                        updateTime: new Date().toISOString()
+                    };
+                }
+            } else {
+                // 检查自定义模板数量是否超过上限
+                const customTemplates = templateList.filter(t => !t.isDefault);
+                if (customTemplates.length >= 20) {
+                    alert('最多创建20个自定义模板');
+                    return;
+                }
+
+                // 生成唯一ID
+                const newId = `template_${type}_${Date.now()}`;
+
+                // 检查名称是否重复，若重复则自动添加序号
+                let uniqueName = name;
+                let count = 1;
+                while (templateList.some(t => t.name === uniqueName)) {
+                    uniqueName = `${name} (${count++})`;
+                }
+
+                // 新增模板
+                templateList.push({
+                    id: newId,
+                    name: uniqueName,
+                    type,
+                    createTime: new Date().toISOString(),
+                    updateTime: new Date().toISOString(),
+                    content,
+                    variables,
+                    isDefault: false
+                });
+            }
+
+            // 保存到localStorage
+            localStorage.setItem('templateList', JSON.stringify(templateList));
+
+            // 关闭模态框
+            closeModal();
+
+            // 重新加载模板列表
+            loadTemplateList(currentType);
+
+            // 显示成功提示
+            showSuccessMessage('模板保存成功');
+        }
+
+        // 预览模板
+        function previewTemplate(id) {
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            const template = templateList.find(t => t.id === id);
+            if (!template) return;
+
+            document.getElementById('preview-content').textContent = template.content;
+            const previewVariablesElement = document.getElementById('preview-variables');
+            previewVariablesElement.innerHTML = template.variables.map(v => `
+                <div class="item">
+                    <div class="content">
+                        <div class="header">{{${v.key}}}</div>
+                        <div class="description">${v.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            $('#preview-modal').modal('show');
+        }
+
+        // 删除模板
+        function deleteTemplate(id) {
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            const templateIndex = templateList.findIndex(t => t.id === id);
+            if (templateIndex === -1) return;
+
+            // 从模板列表中删除
+            const deletedTemplate = templateList.splice(templateIndex, 1)[0];
+
+            // 保存到localStorage
+            localStorage.setItem('templateList', JSON.stringify(templateList));
+
+            // 清理关联关系
+            const templateRelations = JSON.parse(localStorage.getItem('templateRelations') || '[]');
+            const filteredRelations = templateRelations.filter(r => r.templateId !== id);
+            localStorage.setItem('templateRelations', JSON.stringify(filteredRelations));
+
+            // 将删除的模板添加到回收站
+            const templateRecycle = JSON.parse(localStorage.getItem('templateRecycle') || '[]');
+            templateRecycle.push({
+                ...deletedTemplate,
+                deleteTime: new Date().toISOString()
+            });
+            localStorage.setItem('templateRecycle', JSON.stringify(templateRecycle));
+
+            // 重新加载模板列表
+            loadTemplateList(currentType);
+
+            // 显示成功提示
+            showSuccessMessage('模板删除成功');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            $('#template-modal').modal('hide');
+        }
+
+        // 关闭变量管理模态框
+        function closeVariableModal() {
+            $('#variable-modal').modal('hide');
+        }
+
+        // 关闭预览模态框
+        function closePreviewModal() {
+            $('#preview-modal').modal('hide');
+        }
+
+        // 显示成功提示
+        function showSuccessMessage(message) {
+            const successMessage = document.createElement('div');
+            successMessage.className = 'ui green message';
+            successMessage.textContent = message;
+            successMessage.style.position = 'fixed';
+            successMessage.style.top = '80px';
+            successMessage.style.right = '20px';
+            successMessage.style.padding = '15px 20px';
+            successMessage.style.borderRadius = '4px';
+            successMessage.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+            successMessage.style.zIndex = '10000';
+            successMessage.style.opacity = '0';
+            successMessage.style.transition = 'opacity 0.3s, transform 0.3s';
+            successMessage.style.transform = 'translateY(-20px)';
+
+            document.body.appendChild(successMessage);
+
+            // 显示提示
+            setTimeout(() => {
+                successMessage.style.opacity = '1';
+                successMessage.style.transform = 'translateY(0)';
+            }, 100);
+
+            // 3秒后隐藏提示
+            setTimeout(() => {
+                successMessage.style.opacity = '0';
+                successMessage.style.transform = 'translateY(-20px)';
+                setTimeout(() => {
+                    document.body.removeChild(successMessage);
+                }, 300);
+            }, 3000);
+        }
+
+        // 初始化
+        $(document).ready(function() {
+            // 初始化数据
+            initData();
+
+            // 加载模板列表
+            loadTemplateList(currentType);
+
+            // 初始化下拉菜单
+            $('.ui.dropdown').dropdown();
+
+            // 模板类型标签页切换
+            $('.template-tab').click(function() {
+                const type = $(this).data('type');
+                window.location.href = `templates.html?type=${type}`;
+            });
+
+            // 运行时间统计
+            function secondToDate(second) {
+                if (!second) { return 0; }
+                const time = new Array(0, 0, 0, 0, 0);
+                if (second >= 365 * 24 * 3600) {
+                    time[0] = parseInt(second / (365 * 24 * 3600));
+                    second %= 365 * 24 * 3600;
+                }
+                if (second >= 24 * 3600) {
+                    time[1] = parseInt(second / (24 * 3600));
+                    second %= 24 * 3600;
+                }
+                if (second >= 3600) {
+                    time[2] = parseInt(second / 3600);
+                    second %= 3600;
+                }
+                if (second >= 60) {
+                    time[3] = parseInt(second / 60);
+                    second %= 60;
+                }
+                if (second > 0) {
+                    time[4] = second;
+                }
+                return time;
+            }
+
+            function setTime() {
+                const create_time = Math.round(new Date(Date.UTC(2020, 01, 25, 15, 15, 15)).getTime() / 1000);
+                const timestamp = Math.round((new Date().getTime() + 8 * 60 * 60 * 1000) / 1000);
+                currentTime = secondToDate((timestamp - create_time));
+                currentTimeHtml = currentTime[0] + '年' + currentTime[1] + '天'
+                    + currentTime[2] + '时' + currentTime[3] + '分' + currentTime[4] + '秒';
+                document.getElementById("htmer_time").innerHTML = currentTimeHtml;
+            }
+            setInterval(setTime, 1000);
+
+            // 移动端菜单切换
+            $('.menu.toggle').click(function() {
+                $('.m-item').toggleClass('m-mobile-hide');
+            });
+        });
+    </script>
+</body>
+</html>

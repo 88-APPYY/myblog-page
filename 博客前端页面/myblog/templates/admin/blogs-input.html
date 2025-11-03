@@ -140,6 +140,9 @@
 
         <div class="ui right aligned container">
           <button type="button" class="ui button" onclick="window.history.go(-1)" >返回</button>
+          <button type="button" id="apply-template-btn" class="ui green button">
+            <i class="file alternate icon"></i>套用模板
+          </button>
           <button type="button" id="save-btn" class="ui secondary button">保存</button>
           <button type="button" id="publish-btn" class="ui teal button">发布</button>
         </div>
@@ -150,7 +153,39 @@
 
   <br>
   <br>
-  <!--底部栏-->
+  <!-- 模板选择模态框 -->
+    <div class="ui small modal" id="template-select-modal">
+        <div class="header">选择模板</div>
+        <div class="content">
+            <div class="ui divided items" id="template-select-list">
+                <!-- 模板列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeTemplateSelectModal()">取消</button>
+        </div>
+    </div>
+
+    <!-- 变量替换模态框 -->
+    <div class="ui large modal" id="variable-replace-modal">
+        <div class="header">变量替换</div>
+        <div class="content">
+            <form class="ui form" id="variable-form">
+                <!-- 变量输入框将通过JavaScript动态生成 -->
+            </form>
+            <div class="ui divider"></div>
+            <div class="ui segment">
+                <h4>预览</h4>
+                <div id="template-preview"></div>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeVariableReplaceModal()">取消</button>
+            <button class="ui positive button" onclick="applyTemplate()">确认套用</button>
+        </div>
+    </div>
+
+    <!--底部栏-->
   <footer class="ui inverted vertical segment m-padded-tb-massive m-opacity">
     <!--容器-->
     <div class="ui center aligned container">
@@ -294,7 +329,205 @@
 
 
 
-    $('.ui.form').form({
+    // 模板套用功能
+        let currentTemplate = null;
+
+        // 加载文章模板列表
+        function loadArticleTemplates() {
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            const articleTemplates = templateList.filter(template => template.type === 'article');
+            const templateSelectList = document.getElementById('template-select-list');
+
+            if (articleTemplates.length === 0) {
+                templateSelectList.innerHTML = '<div class="item"><div class="content"><div class="header">暂无文章模板</div><div class="description">请先在模板管理中创建文章模板</div></div></div>';
+                return;
+            }
+
+            templateSelectList.innerHTML = articleTemplates.map(template => `
+                <div class="item">
+                    <div class="content">
+                        <div class="header">${template.name}</div>
+                        <div class="description">
+                            ${template.variables.map(v => `<span class="ui tiny blue label">{{${v.key}}}</span>`).join(' ')}
+                        </div>
+                        <div class="meta">
+                            ${template.isDefault ? '<span class="ui tiny green label">系统默认</span>' : ''}
+                            创建于 ${new Date(template.createTime).toLocaleString()}
+                        </div>
+                    </div>
+                    <div class="extra">
+                        <button class="ui small positive button" onclick="selectTemplate('${template.id}')">选择</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 打开模板选择模态框
+        function openTemplateSelectModal() {
+            loadArticleTemplates();
+            $('#template-select-modal').modal('show');
+        }
+
+        // 关闭模板选择模态框
+        function closeTemplateSelectModal() {
+            $('#template-select-modal').modal('hide');
+        }
+
+        // 选择模板
+        function selectTemplate(templateId) {
+            const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+            currentTemplate = templateList.find(t => t.id === templateId);
+            if (!currentTemplate) return;
+
+            // 关闭模板选择模态框
+            closeTemplateSelectModal();
+
+            // 打开变量替换模态框
+            openVariableReplaceModal();
+        }
+
+        // 打开变量替换模态框
+        function openVariableReplaceModal() {
+            if (!currentTemplate) return;
+
+            const variableForm = document.getElementById('variable-form');
+            variableForm.innerHTML = currentTemplate.variables.map(variable => `
+                <div class="field required">
+                    <label>${variable.desc} ({{${variable.key}}})</label>
+                    <input type="text" name="${variable.key}" placeholder="请输入${variable.desc}" 
+                           ${variable.key === 'date' ? 'onfocus="showDatePicker(this)"' : ''}>
+                </div>
+            `).join('');
+
+            // 预览模板内容
+            previewTemplate();
+
+            // 打开模态框
+            $('#variable-replace-modal').modal('show');
+        }
+
+        // 关闭变量替换模态框
+        function closeVariableReplaceModal() {
+            $('#variable-replace-modal').modal('hide');
+            currentTemplate = null;
+        }
+
+        // 显示日期选择器
+        function showDatePicker(input) {
+            // 简单的日期选择器实现
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            input.value = `${year}-${month}-${day}`;
+        }
+
+        // 预览模板内容
+        function previewTemplate() {
+            if (!currentTemplate) return;
+
+            const formData = new FormData(document.getElementById('variable-form'));
+            let previewContent = currentTemplate.content;
+
+            // 替换变量
+            currentTemplate.variables.forEach(variable => {
+                const value = formData.get(variable.key) || '';
+                // 转义HTML标签
+                const escapedValue = escapeHtml(value);
+                previewContent = previewContent.replace(new RegExp(`{{${variable.key}}}`, 'g'), escapedValue);
+            });
+
+            // 显示预览内容
+            const templatePreview = document.getElementById('template-preview');
+            templatePreview.innerHTML = `<pre>${previewContent}</pre>`;
+        }
+
+        // 转义HTML标签
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 应用模板
+        function applyTemplate() {
+            if (!currentTemplate) return;
+
+            const formData = new FormData(document.getElementById('variable-form'));
+            let templateContent = currentTemplate.content;
+
+            // 验证所有变量是否都已填写
+            for (const variable of currentTemplate.variables) {
+                const value = formData.get(variable.key);
+                if (!value) {
+                    alert(`请填写${variable.desc}`);
+                    return;
+                }
+            }
+
+            // 替换变量
+            currentTemplate.variables.forEach(variable => {
+                const value = formData.get(variable.key);
+                templateContent = templateContent.replace(new RegExp(`{{${variable.key}}}`, 'g'), value);
+            });
+
+            // 获取现有内容
+            const existingContent = contentEditor.getValue();
+
+            // 如果现有内容不为空，添加分隔符
+            const finalContent = existingContent ? `${existingContent}\n\n---模板内容开始---\n${templateContent}` : templateContent;
+
+            // 将模板内容插入到编辑器中
+            contentEditor.setValue(finalContent);
+
+            // 关闭模态框
+            closeVariableReplaceModal();
+
+            // 显示成功提示
+            showSuccessMessage('模板套用成功');
+        }
+
+        // 显示成功提示
+        function showSuccessMessage(message) {
+            const successMessage = document.createElement('div');
+            successMessage.className = 'ui green message';
+            successMessage.textContent = message;
+            successMessage.style.position = 'fixed';
+            successMessage.style.top = '80px';
+            successMessage.style.right = '20px';
+            successMessage.style.padding = '15px 20px';
+            successMessage.style.borderRadius = '4px';
+            successMessage.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+            successMessage.style.zIndex = '10000';
+            successMessage.style.opacity = '0';
+            successMessage.style.transition = 'opacity 0.3s, transform 0.3s';
+            successMessage.style.transform = 'translateY(-20px)';
+
+            document.body.appendChild(successMessage);
+
+            // 显示提示
+            setTimeout(() => {
+                successMessage.style.opacity = '1';
+                successMessage.style.transform = 'translateY(0)';
+            }, 100);
+
+            // 3秒后隐藏提示
+            setTimeout(() => {
+                successMessage.style.opacity = '0';
+                successMessage.style.transform = 'translateY(-20px)';
+                setTimeout(() => {
+                    document.body.removeChild(successMessage);
+                }, 300);
+            }, 3000);
+        }
+
+        // 初始化模板套用按钮
+        document.getElementById('apply-template-btn').addEventListener('click', openTemplateSelectModal);
+
+        // 监听变量输入变化，实时预览
+        document.getElementById('variable-form').addEventListener('input', previewTemplate);
+
+        $('.ui.form').form({
       fields : {
         title : {
           identifier: 'title',

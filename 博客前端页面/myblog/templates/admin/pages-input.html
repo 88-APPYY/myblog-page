@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>页面编辑</title>
+  <link href="../../static/images/me.jpg" th:href="@{/images/me.jpg}" rel="icon" type="image/x-ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/semantic-ui/2.2.4/semantic.min.css">
+  <link rel="stylesheet" href="../../static/lib/editormd/css/editormd.min.css" th:href="@{/lib/editormd/css/editormd.min.css}">
+  <link rel="stylesheet" href="../../static/css/me.css" th:href="@{/css/me.css}">
+</head>
+<body>
+
+  <!--导航-->
+  <nav class="ui inverted gird-header" >
+    <div class="ui container">
+      <div class="ui inverted secondary stackable menu">
+        <h2 class="ui olive header item" style="font-family: STSong">管理后台</h2>
+        <a href="blogs.html" class="m-item item m-mobile-hide"><i class="home icon"></i>文章管理</a>
+        <a href="types.html" class=" m-item item m-mobile-hide"><i class="clone outline icon"></i>分类管理</a>
+        <a href="friendlinks.html" class=" m-item item m-mobile-hide"><i class="pencil alternate icon"></i>友链管理</a>
+        <a href="pictures.html" class=" m-item item m-mobile-hide"><i class="image icon"></i>相册管理</a>
+        <a href="data.html" class=" m-item item m-mobile-hide"><i class="database icon"></i>数据管理</a>
+        <div class="right m-item m-mobile-hide menu">
+          <div class="ui dropdown item">
+            <div class="text">
+              <img class="ui avatar image" src="../../static/images/me.jpg">
+              <span>oneStar</span>
+            </div>
+            <i class="dropdown icon"></i>
+            <div class="menu">
+              <a href="#" class="item">注销</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a href="#" class="ui menu toggle black icon button m-right-top m-mobile-show">
+      <i class="sidebar icon"></i>
+    </a>
+  </nav>
+  <div class="m-padded-tb-hugex">
+  <div class="ui attached pointing menu">
+    <div class="ui container">
+      <div class="right menu">
+        <a href="#" class="teal active item">编辑</a>
+        <a href="#" class="item">列表</a>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!--中间内容-->
+  <div  class="">
+    <div class="ui container">
+      <form id="page-form" action="#" method="post" class="ui form">
+        <input type="hidden" name="id">
+
+        <div class="required field">
+          <input type="text" name="title" placeholder="页面标题">
+        </div>
+
+        <div class="required field">
+          <div class="" id="md-content" style="z-index: 1 !important;">
+            <textarea placeholder="页面内容" name="content" style="display: none" ></textarea>
+          </div>
+        </div>
+
+        <div class="required field">
+          <textarea name="description" placeholder="页面描述..." maxlength="200"></textarea>
+        </div>
+
+        <div class="inline fields">
+          <div class="field">
+            <div class="ui checkbox">
+              <input type="checkbox" id="recommend" name="recommend" checked class="hidden">
+              <label for="recommend">推荐</label>
+            </div>
+          </div>
+          <div class="field">
+            <div class="ui checkbox">
+              <input type="checkbox" id="commentabled" name="commentabled" class="hidden">
+              <label for="commentabled">评论</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="ui error message"></div>
+
+        <div class="ui right aligned container">
+          <button type="button" class="ui button" onclick="window.history.go(-1)" >返回</button>
+          <button type="button" id="apply-template-btn" class="ui green button">
+            <i class="file alternate icon"></i>套用模板
+          </button>
+          <button type="button" id="save-btn" class="ui secondary button">保存</button>
+          <button type="button" id="publish-btn" class="ui teal button">发布</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <br>
+  <br>
+  <!-- 模板选择模态框 -->
+    <div class="ui small modal" id="template-select-modal">
+        <div class="header">选择模板</div>
+        <div class="content">
+            <div class="ui divided items" id="template-select-list">
+                <!-- 模板列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeTemplateSelectModal()">取消</button>
+        </div>
+    </div>
+
+    <!-- 变量替换模态框 -->
+    <div class="ui large modal" id="variable-replace-modal">
+        <div class="header">变量替换</div>
+        <div class="content">
+            <form class="ui form" id="variable-form">
+                <!-- 变量输入框将通过JavaScript动态生成 -->
+            </form>
+            <div class="ui divider"></div>
+            <div class="ui segment">
+                <h4>预览</h4>
+                <div id="template-preview"></div>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="ui negative button" onclick="closeVariableReplaceModal()">取消</button>
+            <button class="ui positive button" onclick="applyTemplate()">确认套用</button>
+        </div>
+    </div>
+
+    <!--底部栏-->
+  <footer class="ui inverted vertical segment m-padded-tb-massive m-opacity">
+    <!--容器-->
+    <div class="ui center aligned container">
+      <div class="ui inverted divided stackable grid">
+        <div class="four wide column">
+          <div style="font-size: large;font-weight: bold" class="ui inverted m-text-thin m-text-spaced m-margin-top-max" >联系我</div>
+          <div class="ui inverted link list">
+            <div href="#" class="m-text-thin">Email：onestarlr@hotmail.com</div>
+            <div href="#" class="m-text-thin">QQ：316392836</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.2/dist/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/semantic.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/momentjs/2.14.1/moment.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/popup.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/dropdown.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/checkbox.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/modal.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/form.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/transition.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/datepicker.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/semantic-ui/2.2.4/components/calendar.min.js"></script>
+  <script src="../../static/lib/editormd/editormd.js" th:href="@{/lib/editormd/editormd.js}"></script>
+  <script src="../../static/lib/editormd/lib/marked.min.js" th:href="@{/lib/editormd/lib/marked.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/prettify.min.js" th:href="@{/lib/editormd/lib/prettify.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/raphael.min.js" th:href="@{/lib/editormd/lib/raphael.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/underscore.min.js" th:href="@{/lib/editormd/lib/underscore.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/sequence-diagram.min.js" th:href="@{/lib/editormd/lib/sequence-diagram.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/flowchart.min.js" th:href="@{/lib/editormd/lib/flowchart.min.js}"></script>
+  <script src="../../static/lib/editormd/lib/jquery.flowchart.min.js" th:href="@{/lib/editormd/lib/jquery.flowchart.min.js}"></script>
+  <script src="../../static/js/admin.js" th:href="@{/js/admin.js}"></script>
+  <script src="../../static/js/page-input.js" th:href="@{/js/page-input.js}"></script>
+</body>
+</html>
