@@ -555,6 +555,12 @@ h5,h6{font-size:1em;}
       <div id="comment-form" class="ui form">
         <input type="hidden" name="blogId">
         <input type="hidden" name="parentComment.id" value="-1">
+        <!-- 模板套用按钮 -->
+        <div class="ui right aligned m-margin-bottom-small">
+          <button type="button" id="apply-comment-template-btn" class="ui small green button">
+            <i class="file alternate icon"></i>套用模板
+          </button>
+        </div>
         <div class="field">
           <textarea name="content" placeholder="请输入评论信息..."></textarea>
         </div>
@@ -578,6 +584,43 @@ h5,h6{font-size:1em;}
 
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 评论模板选择模态框 -->
+<div class="ui large modal" id="comment-template-select-modal">
+  <div class="header">选择评论模板</div>
+  <div class="content">
+    <div class="ui divided items" id="comment-template-select-list">
+      <!-- 模板列表将通过JavaScript动态生成 -->
+    </div>
+  </div>
+  <div class="actions">
+    <button class="ui negative button" onclick="closeCommentTemplateSelectModal()">取消</button>
+  </div>
+</div>
+
+<!-- 评论变量替换模态框 -->
+<div class="ui large modal" id="comment-variable-replace-modal">
+  <div class="header">变量替换</div>
+  <div class="content">
+    <div class="ui two column grid">
+      <div class="column">
+        <form class="ui form" id="comment-variable-form">
+          <!-- 变量输入框将通过JavaScript动态生成 -->
+        </form>
+      </div>
+      <div class="column">
+        <h4>预览</h4>
+        <div class="ui segment">
+          <pre id="comment-template-preview"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="ui negative button" onclick="closeCommentVariableReplaceModal()">取消</button>
+    <button class="ui positive button" onclick="applyCommentTemplate()">确认套用</button>
   </div>
 </div>
 
@@ -851,6 +894,204 @@ h5,h6{font-size:1em;}
     //     $(window).scrollTo($('#comment-form'),500);
     // }
 
+
+// 评论模板套用功能
+let currentCommentTemplate = null;
+
+// 加载评论模板列表
+function loadCommentTemplates() {
+    const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+    const commentTemplates = templateList.filter(template => template.type === 'comment');
+    const templateSelectList = document.getElementById('comment-template-select-list');
+
+    if (commentTemplates.length === 0) {
+        templateSelectList.innerHTML = '<div class="item"><div class="content"><div class="header">暂无评论模板</div><div class="description">请先在模板管理中创建评论模板</div></div></div>';
+        return;
+    }
+
+    templateSelectList.innerHTML = commentTemplates.map(template => `
+        <div class="item">
+            <div class="content">
+                <div class="header">${template.name}</div>
+                <div class="description">
+                    ${template.variables.map(v => `<span class="ui tiny blue label">{{${v.key}}}</span>`).join(' ')}
+                </div>
+                <div class="meta">
+                    ${template.isDefault ? '<span class="ui tiny green label">系统默认</span>' : ''}
+                    创建于 ${new Date(template.createTime).toLocaleString()}
+                </div>
+            </div>
+            <div class="extra">
+                <button class="ui small positive button" onclick="selectCommentTemplate('${template.id}')">选择</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// 打开评论模板选择模态框
+function openCommentTemplateSelectModal() {
+    loadCommentTemplates();
+    $('#comment-template-select-modal').modal('show');
+}
+
+// 关闭评论模板选择模态框
+function closeCommentTemplateSelectModal() {
+    $('#comment-template-select-modal').modal('hide');
+}
+
+// 选择评论模板
+function selectCommentTemplate(templateId) {
+    const templateList = JSON.parse(localStorage.getItem('templateList') || '[]');
+    currentCommentTemplate = templateList.find(t => t.id === templateId);
+    if (!currentCommentTemplate) return;
+
+    // 关闭模板选择模态框
+    closeCommentTemplateSelectModal();
+
+    // 打开变量替换模态框
+    openCommentVariableReplaceModal();
+}
+
+// 打开评论变量替换模态框
+function openCommentVariableReplaceModal() {
+    if (!currentCommentTemplate) return;
+
+    const variableForm = document.getElementById('comment-variable-form');
+    variableForm.innerHTML = currentCommentTemplate.variables.map(variable => `
+        <div class="field required">
+            <label>${variable.desc} ({{${variable.key}}})</label>
+            <input type="text" name="${variable.key}" placeholder="请输入${variable.desc}" 
+                   ${variable.key === 'date' ? 'onfocus="showCommentDatePicker(this)"' : ''}>
+        </div>
+    `).join('');
+
+    // 预览模板内容
+    previewCommentTemplate();
+
+    // 打开模态框
+    $('#comment-variable-replace-modal').modal('show');
+}
+
+// 关闭评论变量替换模态框
+function closeCommentVariableReplaceModal() {
+    $('#comment-variable-replace-modal').modal('hide');
+    currentCommentTemplate = null;
+}
+
+// 显示日期选择器
+function showCommentDatePicker(input) {
+    // 简单的日期选择器实现
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    input.value = `${year}-${month}-${day}`;
+}
+
+// 预览评论模板内容
+function previewCommentTemplate() {
+    if (!currentCommentTemplate) return;
+
+    const formData = new FormData(document.getElementById('comment-variable-form'));
+    let previewContent = currentCommentTemplate.content;
+
+    // 替换变量
+    currentCommentTemplate.variables.forEach(variable => {
+        const value = formData.get(variable.key) || '';
+        // 转义HTML标签
+        const escapedValue = escapeHtml(value);
+        previewContent = previewContent.replace(new RegExp(`{{${variable.key}}}`, 'g'), escapedValue);
+    });
+
+    // 显示预览内容
+    const templatePreview = document.getElementById('comment-template-preview');
+    templatePreview.innerHTML = `<pre>${previewContent}</pre>`;
+}
+
+// 转义HTML标签
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// 应用评论模板
+function applyCommentTemplate() {
+    if (!currentCommentTemplate) return;
+
+    const formData = new FormData(document.getElementById('comment-variable-form'));
+    let templateContent = currentCommentTemplate.content;
+
+    // 验证所有变量是否都已填写
+    for (const variable of currentCommentTemplate.variables) {
+        const value = formData.get(variable.key);
+        if (!value) {
+            alert(`请填写${variable.desc}`);
+            return;
+        }
+    }
+
+    // 替换变量
+    currentCommentTemplate.variables.forEach(variable => {
+        const value = formData.get(variable.key);
+        templateContent = templateContent.replace(new RegExp(`{{${variable.key}}}`, 'g'), value);
+    });
+
+    // 获取现有内容
+    const existingContent = document.querySelector('[name="content"]').value;
+
+    // 如果现有内容不为空，添加分隔符
+    const finalContent = existingContent ? `${existingContent}\n\n---模板内容开始---\n${templateContent}` : templateContent;
+
+    // 将模板内容插入到评论框中
+    document.querySelector('[name="content"]').value = finalContent;
+
+    // 关闭模态框
+    closeCommentVariableReplaceModal();
+
+    // 显示成功提示
+    showSuccessMessage('评论模板套用成功');
+}
+
+// 初始化评论模板套用按钮
+document.getElementById('apply-comment-template-btn').addEventListener('click', openCommentTemplateSelectModal);
+
+// 监听变量输入变化，实时预览
+document.getElementById('comment-variable-form').addEventListener('input', previewCommentTemplate);
+
+// 显示成功提示
+function showSuccessMessage(message) {
+    const successMessage = document.createElement('div');
+    successMessage.className = 'ui green message';
+    successMessage.textContent = message;
+    successMessage.style.position = 'fixed';
+    successMessage.style.top = '80px';
+    successMessage.style.right = '20px';
+    successMessage.style.padding = '15px 20px';
+    successMessage.style.borderRadius = '4px';
+    successMessage.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+    successMessage.style.zIndex = '10000';
+    successMessage.style.opacity = '0';
+    successMessage.style.transition = 'opacity 0.3s, transform 0.3s';
+    successMessage.style.transform = 'translateY(-20px)';
+
+    document.body.appendChild(successMessage);
+
+    // 显示提示
+    setTimeout(() => {
+        successMessage.style.opacity = '1';
+        successMessage.style.transform = 'translateY(0)';
+    }, 100);
+
+    // 3秒后隐藏提示
+    setTimeout(() => {
+        successMessage.style.opacity = '0';
+        successMessage.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            document.body.removeChild(successMessage);
+        }, 300);
+    }, 3000);
+}
 
 </script>
 </body>
